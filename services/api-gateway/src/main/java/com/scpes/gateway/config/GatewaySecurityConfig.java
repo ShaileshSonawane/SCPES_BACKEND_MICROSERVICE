@@ -26,7 +26,17 @@ public class GatewaySecurityConfig {
 
     private static final String[] PUBLIC = {
             "/auth/**",
+            "/register",
+            "/register/**",
+            "/signup",
+            "/signup/**",
             "/companies/register",
+            "/companies/register/**",
+            "/students/register",
+            "/students/register/**",
+            "/users/register",
+            "/users/register/**",
+            "/error",
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",

@@ -14,7 +14,7 @@ spring:
           - id: identity
             uri: ${IDENTITY_SERVICE_URL:http://localhost:8082}
             predicates:
-              - Path=/auth/**, /users/**
+              - Path=/auth/**, /users/**, /register, /register/**, /signup, /signup/**
 
           - id: student
             uri: ${STUDENT_SERVICE_URL:http://localhost:8083}

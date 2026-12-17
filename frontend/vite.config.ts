@@ -10,7 +10,7 @@ export default defineConfig({
     host: true,
     proxy: {
       // Proxy backend microservice endpoints through API Gateway (port 8080)
-      '^/(auth|users|students|jobs|drives|applications|companies|notifications|reports|actuator)': {
+      '^/(auth|register|signup|users|students|jobs|drives|applications|companies|notifications|reports|actuator)': {
         target: BACKEND_TARGET,
         changeOrigin: true,
         secure: false,

@@ -44,6 +44,30 @@ export interface RecruiterRegisterData {
   website?: string;
 }
 
+export interface StudentRegisterData {
+  name: string;
+  rollNo: string;
+  email: string;
+  password: string;
+  branch?: string;
+  passoutYear?: number;
+}
+
+export interface UniversalRegisterData {
+  email: string;
+  password: string;
+  role?: string;
+  name?: string;
+  rollNo?: string;
+  branch?: string;
+  passoutYear?: number;
+  companyName?: string;
+  recruiterName?: string;
+  phone?: string;
+  sector?: string;
+  website?: string;
+}
+
 export interface DriveRound {
   id?: string;
   scpeId?: string;

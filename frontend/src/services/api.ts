@@ -8,13 +8,16 @@ import {
   NotificationSummary,
   ForgotPasswordResponse,
   ResetPasswordResponse,
-  RecruiterRegisterData
+  RecruiterRegisterData,
+  StudentRegisterData,
+  UniversalRegisterData
 } from '../types';
 
 // In Vite dev server, empty baseURL uses same-origin relative URLs that pass through
 // the Vite dev server proxy configured in vite.config.ts.
 // In production or custom environments, VITE_API_BASE_URL can override this.
-const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL ?? '';
+const rawApiBase = (import.meta as any).env?.VITE_API_BASE_URL ?? '';
+const API_BASE = rawApiBase && !rawApiBase.startsWith('http') ? `https://${rawApiBase}` : rawApiBase;
 
 export const client = axios.create({
   baseURL: API_BASE,
@@ -24,10 +27,23 @@ export const client = axios.create({
 });
 
 // Request Interceptor: Attach JWT token & log outgoing requests
+// Never attach stale or expired Bearer tokens to public auth/registration requests
 client.interceptors.request.use(
   (config) => {
+    const url = config.url || '';
+    const isPublicAuth =
+      url.startsWith('/auth/login') ||
+      url.startsWith('/auth/register') ||
+      url.startsWith('/auth/signup') ||
+      url.startsWith('/auth/forgot-password') ||
+      url.startsWith('/auth/reset-password') ||
+      url.startsWith('/register') ||
+      url.startsWith('/signup') ||
+      url.includes('/companies/register') ||
+      url.includes('/students/register');
+
     const token = localStorage.getItem('scpes_token');
-    if (token) {
+    if (token && !isPublicAuth) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
@@ -90,10 +106,36 @@ client.interceptors.response.use(
 export const api = {
   // Auth
   async login(scpeIdOrEmail: string, password: string): Promise<AuthResponse> {
-    const isEmail = scpeIdOrEmail.includes('@');
-    const payload = isEmail
-      ? { email: scpeIdOrEmail, password }
-      : { scpeId: scpeIdOrEmail, email: scpeIdOrEmail, password };
+    const trimmed = scpeIdOrEmail.trim();
+    const isEmail = trimmed.includes('@');
+
+    // Known SCPE ID to canonical email mapping
+    const scpeToEmailMap: Record<string, string> = {
+      'SCPE-STU-001': 'student1@scpes.edu',
+      'SCPE-STU-002': 'student2@scpes.edu',
+      'SCPE-ADM-001': 'admin@scpes.edu',
+      'SCPE-TPO-001': 'tpo@scpes.edu',
+      'SCPE-FAC-001': 'faculty@scpes.edu',
+      'SCPE-REC-001': 'recruiter@google.com',
+    };
+
+    const mappedEmail = isEmail ? trimmed : scpeToEmailMap[trimmed.toUpperCase()];
+
+    // CRITICAL: Never send a non-email string in `email` to avoid triggering @Email validation failures.
+    const payload: { email?: string; scpeId?: string; password: string } = {
+      password,
+    };
+
+    if (mappedEmail) {
+      payload.email = mappedEmail;
+      payload.scpeId = trimmed;
+    } else if (isEmail) {
+      payload.email = trimmed;
+      payload.scpeId = trimmed;
+    } else {
+      payload.scpeId = trimmed;
+    }
+
     const res = await client.post<AuthResponse>('/auth/login', payload);
     localStorage.setItem('scpes_token', res.data.accessToken);
     return res.data;
@@ -146,8 +188,27 @@ export const api = {
     }
   },
 
+  // Public unauthenticated Recruiter registration
   async registerRecruiter(data: RecruiterRegisterData): Promise<AuthResponse> {
     const res = await client.post<AuthResponse>('/auth/register-recruiter', data);
+    if (res.data?.accessToken) {
+      localStorage.setItem('scpes_token', res.data.accessToken);
+    }
+    return res.data;
+  },
+
+  // Public unauthenticated Student registration (no permissions required)
+  async registerStudent(data: StudentRegisterData): Promise<AuthResponse> {
+    const res = await client.post<AuthResponse>('/auth/register-student', data);
+    if (res.data?.accessToken) {
+      localStorage.setItem('scpes_token', res.data.accessToken);
+    }
+    return res.data;
+  },
+
+  // Universal open registration endpoint (student or recruiter)
+  async register(data: UniversalRegisterData): Promise<AuthResponse> {
+    const res = await client.post<AuthResponse>('/auth/register', data);
     if (res.data?.accessToken) {
       localStorage.setItem('scpes_token', res.data.accessToken);
     }

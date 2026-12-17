@@ -2,6 +2,7 @@ package com.scpes.student.controller;
 
 import com.scpes.student.dto.AcademicUpdateRequest;
 import com.scpes.student.dto.ProfileUpdateRequest;
+import com.scpes.student.dto.StudentDirectRegisterRequest;
 import com.scpes.student.dto.StudentProfileResponse;
 import com.scpes.student.service.StudentService;
 import jakarta.validation.Valid;
@@ -17,6 +18,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class StudentController {
     private final StudentService studentService;
+
+    /**
+     * Public student registration endpoint accessible without prior authorization.
+     */
+    @PostMapping(value = {"/register", "/signup"})
+    public StudentProfileResponse registerStudent(@Valid @RequestBody StudentDirectRegisterRequest req) {
+        return studentService.registerStudent(req);
+    }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")

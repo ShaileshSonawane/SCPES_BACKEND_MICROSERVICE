@@ -136,6 +136,49 @@ public class AuthService {
         );
     }
 
+    /**
+     * Universal registration endpoint - accessible without any permissions.
+     * Routes automatically to student or recruiter creation based on role / provided details.
+     */
+    @Transactional
+    public TokenResponse register(RegisterRequest req) {
+        String roleName = req.role() != null ? req.role().trim().toUpperCase() : "";
+        if ("RECRUITER".equals(roleName) || (req.companyName() != null && !req.companyName().isBlank())) {
+            String cName = req.companyName() != null && !req.companyName().isBlank()
+                    ? req.companyName()
+                    : (req.name() != null ? req.name() + " Corp" : "Enterprise Partner");
+            String rName = req.recruiterName() != null && !req.recruiterName().isBlank()
+                    ? req.recruiterName()
+                    : (req.name() != null ? req.name() : "Corporate Recruiter");
+            return registerRecruiter(new RecruiterRegisterRequest(
+                    cName,
+                    rName,
+                    req.email(),
+                    req.password(),
+                    req.phone(),
+                    req.sector() != null ? req.sector() : "IT & Software",
+                    req.website()
+            ));
+        } else {
+            String sName = req.name() != null && !req.name().isBlank()
+                    ? req.name()
+                    : req.email().split("@")[0];
+            String rNo = req.rollNo() != null && !req.rollNo().isBlank()
+                    ? req.rollNo()
+                    : ("STU-" + (10000 + RANDOM.nextInt(90000)));
+            String branch = req.branch() != null && !req.branch().isBlank() ? req.branch() : "CSE";
+            Integer passout = req.passoutYear() != null ? req.passoutYear() : 2027;
+            return registerStudent(new StudentRegisterRequest(
+                    sName,
+                    rNo,
+                    req.email(),
+                    req.password(),
+                    branch,
+                    passout
+            ));
+        }
+    }
+
     @Transactional
     public TokenResponse registerRecruiter(RecruiterRegisterRequest req) {
         String cleanEmail = req.email().trim().toLowerCase();

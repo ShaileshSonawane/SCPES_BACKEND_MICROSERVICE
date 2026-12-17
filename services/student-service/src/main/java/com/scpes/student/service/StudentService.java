@@ -3,10 +3,7 @@ package com.scpes.student.service;
 import com.scpes.common.error.BusinessException;
 import com.scpes.common.event.EventEnvelope;
 import com.scpes.common.security.SecurityUtils;
-import com.scpes.student.dto.AcademicUpdateRequest;
-import com.scpes.student.dto.ProfileUpdateRequest;
-import com.scpes.student.dto.StudentAcademicUpdated;
-import com.scpes.student.dto.StudentProfileResponse;
+import com.scpes.student.dto.*;
 import com.scpes.student.entity.AcademicRecord;
 import com.scpes.student.entity.Student;
 import com.scpes.student.entity.VerificationStatus;
@@ -30,6 +27,31 @@ public class StudentService {
     private final StudentRepository studentRepository;
     private final AcademicRecordRepository recordRepository;
     private final KafkaTemplate<String, Object> kafka;
+
+    @Transactional
+    public StudentProfileResponse registerStudent(StudentDirectRegisterRequest req) {
+        if (studentRepository.findByRollNoIgnoreCase(req.rollNo()).isPresent()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Student with roll number " + req.rollNo() + " already registered");
+        }
+        Student s = new Student();
+        s.setUserId(req.userId() != null ? req.userId() : UUID.randomUUID());
+        s.setName(req.name());
+        s.setRollNo(req.rollNo().trim());
+        s.setBranch(req.branch() != null && !req.branch().isBlank() ? req.branch() : "CSE");
+        s.setBatch(req.batch() != null && !req.batch().isBlank() ? req.batch() : "2023-2027");
+        s.setPassoutYear(req.passoutYear() != null ? req.passoutYear() : 2027);
+        s.setPhone(req.phone());
+
+        AcademicRecord a = new AcademicRecord();
+        a.setStudent(s);
+        a.setStudentId(s.getId());
+        a.setVerificationStatus(VerificationStatus.DRAFT);
+        s.setAcademicRecord(a);
+
+        s = studentRepository.save(s);
+        log.info("Registered student profile directly: {} ({}, {})", s.getName(), s.getRollNo(), s.getScpeId());
+        return StudentProfileResponse.from(s);
+    }
 
     @Transactional
     public StudentProfileResponse getMyProfile() {

@@ -11,5 +11,6 @@ import java.util.UUID;
 public interface StudentRepository extends JpaRepository<Student, UUID> {
     Optional<Student> findByUserId(UUID userId);
     Optional<Student> findByRollNo(String rollNo);
+    Optional<Student> findByRollNoIgnoreCase(String rollNo);
     List<Student> findByPassoutYearAndBranchIn(int passoutYear, Collection<String> branches);
 }

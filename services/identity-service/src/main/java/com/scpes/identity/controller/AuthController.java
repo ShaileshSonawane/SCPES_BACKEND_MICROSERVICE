@@ -40,12 +40,17 @@ public class AuthController {
         return authService.resetPassword(req);
     }
 
-    @PostMapping("/register-recruiter")
+    @PostMapping(value = {"/register", "/signup"})
+    public TokenResponse register(@Valid @RequestBody RegisterRequest req) {
+        return authService.register(req);
+    }
+
+    @PostMapping(value = {"/register-recruiter", "/register/recruiter"})
     public TokenResponse registerRecruiter(@Valid @RequestBody RecruiterRegisterRequest req) {
         return authService.registerRecruiter(req);
     }
 
-    @PostMapping("/register-student")
+    @PostMapping(value = {"/register-student", "/register/student"})
     public TokenResponse registerStudent(@Valid @RequestBody StudentRegisterRequest req) {
         return authService.registerStudent(req);
     }
